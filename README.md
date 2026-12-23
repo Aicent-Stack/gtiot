@@ -20,13 +20,14 @@ The Organ Authorization credential for this scenario is public material under th
 
 | field | value |
 | :-- | :-- |
-| credential serial | `gtiot-2026-12-23-01` |
+| credential serial | `gtiot-2026-12-24-v3-01` |
 | scope | `gtiot/*` |
 | scoped public key | `b2b26f47688939b0a2d8becbd0342940356ca8c3cfa075d91cfc1798b6fd12a1` |
 | scoped fingerprint | `d776d287178e28c5` |
-| validity | 2026-12-23T00:00:00Z to 2027-06-22T00:00:00Z |
+| validity | 2026-12-24T00:00:00Z to 2027-06-24T00:00:00Z |
 | seq_alloc (root-signed) | `[1, 10000]` |
-| credential JSON | [azuli.com/materials/gtiot-2026-12-23-01.json](https://azuli.com/materials/gtiot-2026-12-23-01.json) |
+| intent_template (root-signed, v:3) | `rttp://*.gtiot.iqa` |
+| credential JSON | [azuli.com/materials/gtiot-2026-12-24-v3-01.json](https://azuli.com/materials/gtiot-2026-12-24-v3-01.json) |
 | public directory | [azuli.com/materials/index.json](https://azuli.com/materials/index.json) |
 
 Each sealed record carries a monotonically increasing `seal_seq` inside the canonical signed bytes; any record outside the root-signed `seq_alloc` is refused offline, and the verifier result carries `IQA Organ Stamp (delegated)`. The legacy `robot-2026-12-22-01` credential (`robot/*`) remains published at [azuli.com/materials/index.json](https://azuli.com/materials/index.json) so historical receipts stay verifiable; it issues no new seals.
@@ -35,14 +36,15 @@ The private half of the scoped key stays on the signing host; this repository, t
 
 ## Declaration and offline verification
 
-Declare a sample record at [https://robot.gtiot.com/](https://robot.gtiot.com/) and paste the returned receipt into the offline verifier at [https://robot.gtiot.com/verify](https://robot.gtiot.com/verify). The verifier recomputes four steps locally:
+Declare a sample record at [https://robot.gtiot.com/](https://robot.gtiot.com/) and follow "Go to offline verifier" to auto-fill the offline verifier at [https://robot.gtiot.com/verify](https://robot.gtiot.com/verify). The verifier recomputes five steps locally for the current v:3 paired credential (credential structure v:1/v:2 receipts remain verifiable on their own four-step legacy path, never mixed):
 
-1. The root public key verifies the Organ Authorization credential's Ed25519 signature.
-2. The scope, the scoped key fingerprint and the subject gate the record (a subject outside the scope is refused).
-3. The scoped public key verifies the canonical record's Ed25519 signature.
-4. The `iqa://<sha256(canonical_record)[:32]>.forge.iqa` address is re-derived from the exact signed bytes.
+1. The root public key verifies the Organ Authorization credential's Ed25519 signature, including root-signed `v: 3`, `seq_alloc [1, 10000]` and `intent_template rttp://*.gtiot.iqa`.
+2. The `rttp://` intent URI and subject gate the record: `intent_uri = rttp://<identity_code>.gtiot.iqa (plaintext §4.1 name-intent, no fixed length)`; `ROUTE_SHARD = SHA-256(ASCII(intent.pillar.root))[0:16]` (§4.4).
+3. §7 strict pairing: the `iqa://` subject is that same 16-octet `ROUTE_SHARD`, i.e. `iqa://<ROUTE_SHARD>.forge.iqa`, and a full 64-hex `canonical_digest` commits the signed bytes.
+4. The scoped public key verifies the canonical record's Ed25519 signature; `seal_seq` is checked inside the root-signed `seq_alloc`.
+5. Scope, scoped fingerprint, credential serial and root epoch are checked; any mismatch is a fail-closed refusal.
 
-Any failed step is a refusal (fail closed). The four steps are specified in [draft-li-rttp-iqa-addressing-04](https://datatracker.ietf.org/doc/html/draft-li-rttp-iqa-addressing-04) §8.2.1, §8.2.2 and §6.5. Any scoped receipt can also be rechecked at the [AZULI open root verification station](https://azuli.com/verify), which is a convenience layer rather than the authority; each scene's own verifier remains canonical.
+Any failed step is a refusal (fail closed). The five paired steps and the legacy four steps follow [draft-li-rttp-iqa-addressing-04](https://datatracker.ietf.org/doc/html/draft-li-rttp-iqa-addressing-04) §4.4, §7, §8.2.1, §8.2.2 and §6.5. Any scoped receipt can also be rechecked at the [AZULI open root verification station](https://azuli.com/verify), which is a convenience layer rather than the authority; each scene's own verifier remains canonical.
 
 ## Boundary
 
