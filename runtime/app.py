@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """robot.gtiot.com production service (German ingress).
 - Static pages index.html / verify.html / style.css
-- POST /api/seal   -> HTTP over reverse tunnel 127.0.0.1:18762 to 03 signer (scope=robot/*)
+- POST /api/seal   -> HTTP over reverse tunnel 127.0.0.1:18762 to 03 signer (scope=gtiot/*)
 - POST /api/verify -> local offline verification (root public key + credential)
 Zero private keys on German host; signing happens only on 03.
 """
@@ -23,7 +23,14 @@ def verify_offline(receipt):
     cs = dict(CRED); csig = bytes.fromhex(cs.pop('sig'))
     if not E.verify(ROOT_PUB, canonical(cs), csig):
         return False, 'credential_root_sig_bad'
-    if cs.get('scope') != 'robot/*':
+    seq_alloc = cs.get('seq_alloc')
+    seal_seq = receipt.get('seal_seq')
+    if seal_seq is not None:
+        if not isinstance(seq_alloc, list) or len(seq_alloc) != 2:
+            return False, 'seq_alloc_missing'
+        if not isinstance(seal_seq, int) or not (seq_alloc[0] <= seal_seq <= seq_alloc[1]):
+            return False, 'seq_out_of_alloc'
+    if cs.get('scope') != 'gtiot/*':
         return False, 'scope_drift'
     scoped_pub = bytes.fromhex(cs['scoped_pub'])
     fp = E.fingerprint(scoped_pub); fp = fp.hex() if isinstance(fp, bytes) else fp
@@ -71,7 +78,7 @@ class H(BaseHTTPRequestHandler):
             # 服务端守门：只接受 robot/* subject 与合法码形（示例码，非生成）
             subject = obj.get('subject', '')
             code = str(obj.get('identity_code', ''))
-            if not subject.startswith('robot/') or not (code.isdigit() and len(code) == 20):
+            if not subject.startswith('gtiot/') or not (code.isdigit() and len(code) == 20):
                 return self._send(403, {'error': 'scope_refused_or_bad_code'})
             try:
                 req = urllib.request.Request(SIGNER_URL,
@@ -85,7 +92,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/verify':
             receipt = obj.get('receipt', obj)
             ok, why = verify_offline(receipt)
-            return self._send(200, {'ok': ok, 'why': why,
+            return self._send(200, {'ok': ok, 'why': why, 'organ_stamp': 'IQA Organ Stamp (delegated)', 'seal_seq': receipt.get('seal_seq'), 'seq_alloc': CRED.get('seq_alloc'),
                                     'scope': CRED.get('scope'), 'serial': CRED.get('serial'),
                                     'identity_code': receipt.get('identity_code')})
         self._send(404, {'error': 'not found'})
