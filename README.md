@@ -2,7 +2,7 @@
 
 **Status: LIVE vertical scenario (2026-12-22) · DOMAIN 4 · ROBOT IDENTITY.** This README is the current self-description of the repository. The early Aicent Stack design narrative (2026-04/05) is frozen verbatim in [`archive/frozen-genesis.md`](archive/frozen-genesis.md) and the original source, manifests and notes remain under [`archive/`](archive/); nothing in the archive is claimed today and nothing in it will be rewritten.
 
-GTIOT is a LIVE demonstration sample on the horizontal two-pillar base: a root-authorized `robot/*` scoped key seals each declaration of a device's dynamic state. The static identity anchor is an input, not generated or verified by us; a seal proves the declaration was signed inside the declared scope and was not altered after signing.
+GTIOT is a LIVE demonstration sample on the horizontal two-pillar base: a root-authorized `gtiot/*` scoped key seals each declaration of a device's dynamic state. The static identity anchor is an input, not generated or verified by us; a seal proves the declaration was signed inside the declared scope and was not altered after signing.
 
 ## The horizontal base
 
@@ -20,13 +20,16 @@ The Organ Authorization credential for this scenario is public material under th
 
 | field | value |
 | :-- | :-- |
-| credential serial | `robot-2026-12-22-01` |
-| scope | `robot/*` |
+| credential serial | `gtiot-2026-12-23-01` |
+| scope | `gtiot/*` |
 | scoped public key | `b2b26f47688939b0a2d8becbd0342940356ca8c3cfa075d91cfc1798b6fd12a1` |
 | scoped fingerprint | `d776d287178e28c5` |
-| validity | 2026-12-22T00:00:00Z to 2027-06-22T00:00:00Z |
-| credential JSON | [azuli.com/materials/robot-2026-12-22-01.json](https://azuli.com/materials/robot-2026-12-22-01.json) |
+| validity | 2026-12-23T00:00:00Z to 2027-06-22T00:00:00Z |
+| seq_alloc (root-signed) | `[1, 10000]` |
+| credential JSON | [azuli.com/materials/gtiot-2026-12-23-01.json](https://azuli.com/materials/gtiot-2026-12-23-01.json) |
 | public directory | [azuli.com/materials/index.json](https://azuli.com/materials/index.json) |
+
+Each sealed record carries a monotonically increasing `seal_seq` inside the canonical signed bytes; any record outside the root-signed `seq_alloc` is refused offline, and the verifier result carries `IQA Organ Stamp (delegated)`. The legacy `robot-2026-12-22-01` credential (`robot/*`) remains published at [azuli.com/materials/index.json](https://azuli.com/materials/index.json) so historical receipts stay verifiable; it issues no new seals.
 
 The private half of the scoped key stays on the signing host; this repository, the material directory and the verifier hold public bytes only. A credential authorizes a scope, never a product or a company.
 
@@ -53,7 +56,7 @@ This is a demonstration on example inputs, not an operated device registry, and 
 | `scenario/README.md` | scenario detail and public entry points |
 | `archive/frozen-genesis.md` | the early Aicent Stack narrative, preserved verbatim and unclaimed |
 | `archive/` | original source, manifests and notes from the frozen design archive |
-| `runtime/` | public-side seal and offline verification program for the `robot/*` scope (no private keys) |
+| `runtime/` | public-side seal and offline verification program for the `gtiot/*` scope (no private keys) |
 | `LICENSE` | Apache-2.0 |
 
 ## Links
